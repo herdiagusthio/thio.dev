@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout
+  title="404 — Route Not Found · thio.dev"
+  description="The requested route does not exist on thio.dev."
+  canonicalPath="/404"
+  active="home"
+>
+  <main id="main" class="wrap not-found">
+    <p class="nf-code">[HTTP 404 // ROUTE_NOT_FOUND]</p>
+    <h1>Nothing at this path.</h1>
+    <p class="nf-lead">
+      The entry may have moved, or the URL has a typo. Every public article, case study, and architecture decision is linked below.
+    </p>
+    <nav class="nf-links" aria-label="Recovery navigation">
+      <a href="/" class="nf-link">Home console →</a>
+      <a href="/blog" class="nf-link">Engineering blog →</a>
+      <a href="/showcase" class="nf-link">Systems showcase →</a>
+      <a href="/decisions" class="nf-link">Architecture decisions (ADRs) →</a>
+      <a href="/office" class="nf-link">Live agent office →</a>
+    </nav>
+  </main>
+  <span slot="footer">Built with Astro · Static by default</span>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding: 5rem 0 4rem;
+    max-width: 44rem;
+  }
+  .nf-code {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: #38bdf8;
+    margin-bottom: 1rem;
+  }
+  .not-found h1 {
+    font-size: clamp(2rem, 5vw, 3rem);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    margin-bottom: 1rem;
+  }
+  .nf-lead {
+    color: var(--gray-70);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+  .nf-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .nf-link {
+    display: inline-block;
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--gray-20);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--gray-90);
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .nf-link:hover {
+    border-color: var(--gray-60);
+    color: var(--gray-100);
+  }
+</style>

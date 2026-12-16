@@ -57,8 +57,13 @@ export default defineConfig({
       },
     },
   ],
-  // Canonical URLs have no trailing slash; list the same URLs in the sitemap.
-  integrations: [sitemap({ serialize: (item) => ({ ...item, url: item.url.replace(/(.)\/$/, '$1') }) })],
+  // Canonical URLs have no trailing slash; list the same URLs in the sitemap (excluding /404).
+  integrations: [
+    sitemap({
+      filter: (page) => !/\/404\/?$/.test(page),
+      serialize: (item) => ({ ...item, url: item.url.replace(/(.)\/$/, '$1') }),
+    }),
+  ],
   markdown: {
     // Match the previous marked output: no curly quotes, no Shiki colors.
     processor: satteri({ mdastPlugins: [stripFirstH1], features: { smartPunctuation: false } }),

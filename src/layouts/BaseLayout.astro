@@ -6,10 +6,11 @@ import Topbar, { type Props as TopbarProps } from '../components/Topbar.astro';
 export type Props = SeoProps & TopbarProps;
 
 const { active, wide, ...seo } = Astro.props;
+const htmlLang = seo.lang ?? 'en';
 const year = new Date().getFullYear();
 ---
 <!doctype html>
-<html lang="en">
+<html lang={htmlLang}>
   <head>
     <SeoHead {...seo} />
   </head>

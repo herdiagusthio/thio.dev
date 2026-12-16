@@ -15,7 +15,7 @@ ip=$(getent ahostsv4 "$host" | awk 'NR == 1 { print $1 }')
 [ -n "$ip" ] || { echo "✗ cannot resolve $host"; exit 1; }
 pin=(--resolve "$host:$port:$ip")
 paths=$(grep -ho '<loc>[^<]*</loc>' dist/sitemap-[0-9]*.xml | sed -E 's#<loc>https?://[^/]+([^<]*)</loc>#\1#')
-paths+=$'\n/rss.xml\n/robots.txt\n/sitemap-index.xml\n/k8s/\n/og-default.png\n/js/office3d.bundle.js'
+paths+=$'\n/rss.xml\n/robots.txt\n/llms.txt\n/sitemap-index.xml\n/k8s/\n/og-default.png\n/js/office3d.bundle.js'
 
 checks=0
 failed=0
