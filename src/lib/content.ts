@@ -8,6 +8,7 @@ export type Kind = 'blog' | 'engineering' | 'decisions';
 
 export interface Item {
   slug: string;
+  kind: Kind;
   title: string;
   date: string; // YYYY-MM-DD
   tags: string[];
@@ -36,6 +37,7 @@ export async function getEntries(kind: Kind): Promise<Item[]> {
     const body = entry.body ?? '';
     return {
       slug: entry.id,
+      kind,
       title: entry.data.title,
       date: entry.data.date,
       tags: entry.data.tags,
@@ -53,4 +55,13 @@ export async function getEntries(kind: Kind): Promise<Item[]> {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return kind === 'decisions' ? b.slug.localeCompare(a.slug) : a.title.localeCompare(b.title);
   });
+}
+
+export async function getAllEntries(): Promise<Item[]> {
+  const [blog, engineering, decisions] = await Promise.all([
+    getEntries('blog'),
+    getEntries('engineering'),
+    getEntries('decisions'),
+  ]);
+  return [...blog, ...engineering, ...decisions];
 }

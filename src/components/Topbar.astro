@@ -8,21 +8,74 @@ const { active = 'home', wide = false } = Astro.props;
 ---
 <header class="topbar">
   <div class:list={['wrap', 'topbar-inner', { 'wrap-wide': wide }]}>
-    <span class="brand">
-      <a href="/" class="nav-brand">
-        <span class="brand-dot"></span>thio.dev
-      </a>
-    </span>
-    <nav class="nav-links" aria-label="Primary Navigation">
-      <a href="/showcase" aria-current={active === 'showcase' ? 'page' : undefined}>Showcase</a>
-      <a href="/infrastructure" aria-current={active === 'infrastructure' ? 'page' : undefined}>Infrastructure</a>
-      <a href="/office" aria-current={active === 'office' ? 'page' : undefined}>Office</a>
-      <a href="/blog" aria-current={active === 'blog' ? 'page' : undefined}>Blog</a>
-      <a href="/about" aria-current={active === 'about' ? 'page' : undefined}>About</a>
-      <a href="/contact" aria-current={active === 'contact' ? 'page' : undefined}>Contact</a>
-    </nav>
+    <div class="topbar-brand-row">
+      <span class="brand">
+        <a href="/" class="nav-brand">
+          <span class="brand-dot"></span>thio.dev
+        </a>
+      </span>
+      <div class="topbar-tools topbar-tools-mobile">
+        <button type="button" class="tool-btn" data-open-search aria-label="Search site (Cmd+K)" title="Search site (Cmd+K)">⌘K</button>
+        <button type="button" class="tool-btn" data-theme-toggle aria-label="Switch to light theme" aria-pressed="false" title="Toggle light/dark theme">☀</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="/showcase" aria-current={active === 'showcase' ? 'page' : undefined}>Showcase</a>
+        <a href="/infrastructure" aria-current={active === 'infrastructure' ? 'page' : undefined}>Infrastructure</a>
+        <a href="/office" aria-current={active === 'office' ? 'page' : undefined}>Office</a>
+        <a href="/blog" aria-current={active === 'blog' ? 'page' : undefined}>Blog</a>
+        <a href="/about" aria-current={active === 'about' ? 'page' : undefined}>About</a>
+        <a href="/contact" aria-current={active === 'contact' ? 'page' : undefined}>Contact</a>
+      </nav>
+      <div class="topbar-tools topbar-tools-desktop">
+        <button type="button" class="tool-btn" data-open-search aria-label="Search site (Cmd+K)" title="Search site (Cmd+K)">⌘K</button>
+        <button type="button" class="tool-btn" data-theme-toggle aria-label="Switch to light theme" aria-pressed="false" title="Toggle light/dark theme">☀</button>
+      </div>
+    </div>
   </div>
 </header>
+
+<script>
+  const STORAGE_KEY = 'thio-theme';
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]'));
+
+  const readSavedTheme = (): 'dark' | 'light' => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // Ignore storage access errors in strict privacy contexts
+    }
+    return 'dark';
+  };
+
+  const applyTheme = (theme: 'dark' | 'light') => {
+    document.documentElement.dataset.theme = theme;
+    const isLight = theme === 'light';
+    for (const btn of buttons) {
+      btn.textContent = isLight ? '☾' : '☀';
+      btn.setAttribute('aria-pressed', String(isLight));
+      btn.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+      btn.setAttribute('title', isLight ? 'Switch to dark console theme' : 'Switch to daylight reading theme');
+    }
+  };
+
+  let currentTheme = readSavedTheme();
+  applyTheme(currentTheme);
+
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+      applyTheme(currentTheme);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, currentTheme);
+      } catch {
+        // Ignore storage write errors
+      }
+    });
+  }
+</script>
 
 <style>
   .topbar-inner {
@@ -30,6 +83,41 @@ const { active = 'home', wide = false } = Astro.props;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
+  }
+  .topbar-brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .topbar-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .topbar-tools-mobile {
+    display: none;
+  }
+  .tool-btn {
+    background: var(--gray-10);
+    border: 1px solid var(--gray-20);
+    color: var(--gray-80);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    line-height: 1;
+    min-width: 30px;
+    min-height: 28px;
+    padding: 0.25rem 0.5rem;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  }
+  .tool-btn:hover {
+    color: var(--gray-100);
+    border-color: var(--accent);
   }
   .wrap-wide {
     max-width: 1400px;
@@ -49,7 +137,7 @@ const { active = 'home', wide = false } = Astro.props;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #10b981;
+    background: var(--accent-green);
     box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
   }
   .nav-links a[aria-current='page'] {
@@ -57,5 +145,19 @@ const { active = 'home', wide = false } = Astro.props;
     font-weight: 600;
     border-bottom: 2px solid var(--gray-100);
     padding-bottom: 2px;
+  }
+  @media (max-width: 640px) {
+    .topbar-brand-row {
+      width: 100%;
+    }
+    .topbar-right {
+      width: 100%;
+    }
+    .topbar-tools-desktop {
+      display: none;
+    }
+    .topbar-tools-mobile {
+      display: inline-flex;
+    }
   }
 </style>

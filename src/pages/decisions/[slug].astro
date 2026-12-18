@@ -1,22 +1,24 @@
 ---
 import { render } from 'astro:content';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
-import { getEntries } from '../../lib/content';
+import { getRelatedItems } from '../../lib/articles';
+import { getAllEntries, getEntries } from '../../lib/content';
 
 export async function getStaticPaths() {
-  const adrs = await getEntries('decisions');
+  const [adrs, allEntries] = await Promise.all([getEntries('decisions'), getAllEntries()]);
   return adrs.map((adr, idx) => ({
     params: { slug: adr.slug },
     props: {
       adr,
+      related: getRelatedItems(adr, allEntries, 3),
       prev: idx < adrs.length - 1 ? { title: adrs[idx + 1].title, url: `/decisions/${adrs[idx + 1].slug}`, label: 'ADR' } : null,
       next: idx > 0 ? { title: adrs[idx - 1].title, url: `/decisions/${adrs[idx - 1].slug}`, label: 'ADR' } : null,
     },
   }));
 }
 
-const { adr, prev, next } = Astro.props;
-const { Content } = await render(adr.entry);
+const { adr, related, prev, next } = Astro.props;
+const { Content, headings } = await render(adr.entry);
 ---
 <ArticleLayout
   item={adr}
@@ -30,6 +32,8 @@ const { Content } = await render(adr.entry);
   back={{ href: '/decisions', label: '[ ← ALL DECISION RECORDS ]' }}
   prev={prev}
   next={next}
+  headings={headings}
+  related={related}
 >
   <Content />
 </ArticleLayout>

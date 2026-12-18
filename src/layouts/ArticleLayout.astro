@@ -2,6 +2,7 @@
 import BaseLayout from './BaseLayout.astro';
 import ArticleEnhancer, { type NavLink } from '../components/ArticleEnhancer.astro';
 import ContactCta from '../components/ContactCta.astro';
+import { filterTocHeadings, type RelatedEntry, type TocHeading } from '../lib/articles';
 
 export interface Props {
   item: { title: string; date: string; tags: string[]; readingTimeMinutes: number; summaryText: string; lang: 'en' | 'id' };
@@ -15,9 +16,28 @@ export interface Props {
   back: { href: string; label: string };
   prev: NavLink | null;
   next: NavLink | null;
+  headings?: TocHeading[];
+  related?: RelatedEntry[];
 }
 
-const { item, active, seoTitle, canonicalPath, schemaType, eyebrow, statusLabel, showSummary = true, back, prev, next } = Astro.props;
+const {
+  item,
+  active,
+  seoTitle,
+  canonicalPath,
+  schemaType,
+  eyebrow,
+  statusLabel,
+  showSummary = true,
+  back,
+  prev,
+  next,
+  headings = [],
+  related = [],
+} = Astro.props;
+
+const toc = filterTocHeadings(headings);
+const hasToc = toc.length > 0;
 ---
 <BaseLayout
   title={seoTitle}
@@ -31,26 +51,79 @@ const { item, active, seoTitle, canonicalPath, schemaType, eyebrow, statusLabel,
   lang={item.lang}
   active={active}
 >
-  <main id="main" class="wrap main-container">
-    <article>
-      <header class="article-header">
-        <div class="meta-row">
-          <span class="eyebrow">[{eyebrow}]</span>
-          {item.date && <span class="eyebrow">[{item.date}]</span>}
-          <span class="reading-pill"><span aria-hidden="true">⏱</span> {item.readingTimeMinutes} MIN READ</span>
-          {statusLabel && <span class="status-pill">[{statusLabel}]</span>}
-        </div>
-        <h1 lang={item.lang}>{item.title}</h1>
-        {showSummary && item.summaryText && <p class="summary-lead" lang={item.lang}>{item.summaryText}</p>}
-        {item.tags.length > 0 && (
-          <div class="tags-row">
-            {item.tags.map((t) => <span class="tag-badge">#{t}</span>)}
+  <main id="main" class:list={['wrap', 'main-container', { 'wrap-article': hasToc }]}>
+    <div class:list={['article-shell', { 'has-toc': hasToc }]}>
+      <article class="article-body">
+        <header class="article-header">
+          <div class="meta-row">
+            <span class="eyebrow">[{eyebrow}]</span>
+            {item.date && <span class="eyebrow">[{item.date}]</span>}
+            <span class="reading-pill"><span aria-hidden="true">⏱</span> {item.readingTimeMinutes} MIN READ</span>
+            {item.lang === 'id' && <span class="eyebrow lang-badge">[<abbr title="Bahasa Indonesia">ID</abbr>]</span>}
+            {statusLabel && <span class="status-pill">[{statusLabel}]</span>}
           </div>
-        )}
-      </header>
+          <h1 lang={item.lang}>{item.title}</h1>
+          {showSummary && item.summaryText && <p class="summary-lead" lang={item.lang}>{item.summaryText}</p>}
+          {item.tags.length > 0 && (
+            <div class="tags-row">
+              {item.tags.map((t) => <span class="tag-badge">#{t}</span>)}
+            </div>
+          )}
+        </header>
 
-      <div class="prose" lang={item.lang}><slot /></div>
-    </article>
+        {hasToc && (
+          <details class="toc-mobile">
+            <summary class="toc-summary">[ ON THIS PAGE · {toc.length} SECTIONS ]</summary>
+            <nav aria-label="Table of contents">
+              <ol class="toc-list">
+                {toc.map((h) => (
+                  <li class:list={[{ 'toc-sub': h.depth === 3 }]}>
+                    <a href={`#${h.slug}`} class="toc-link">{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </details>
+        )}
+
+        <div class="prose" lang={item.lang}><slot /></div>
+      </article>
+
+      {hasToc && (
+        <aside class="toc-desktop" aria-label="Table of contents">
+          <div class="toc-sticky">
+            <p class="toc-title">[ ON THIS PAGE ]</p>
+            <ol class="toc-list">
+              {toc.map((h) => (
+                <li class:list={[{ 'toc-sub': h.depth === 3 }]}>
+                  <a href={`#${h.slug}`} class="toc-link" data-toc-link={h.slug}>{h.text}</a>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </aside>
+      )}
+    </div>
+
+    {related.length > 0 && (
+      <section class="related-section" aria-labelledby="related-heading">
+        <h2 id="related-heading" class="related-head">[ RELATED READING ]</h2>
+        <div class="related-grid">
+          {related.map((rel) => (
+            <a href={rel.url} class="related-card">
+              <div class="related-meta">
+                <span class="related-kind">[{rel.kindLabel}]</span>
+                <span class="related-date">{rel.date}</span>
+              </div>
+              <strong class="related-title" lang={rel.lang}>{rel.title}</strong>
+              <div class="related-tags">
+                {rel.sharedTags.slice(0, 3).map((tag) => <span>#{tag}</span>)}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
 
     <ContactCta />
     <ArticleEnhancer prev={prev} next={next} />
@@ -62,10 +135,23 @@ const { item, active, seoTitle, canonicalPath, schemaType, eyebrow, statusLabel,
   .main-container {
     padding-bottom: 2rem;
   }
+  .wrap-article {
+    max-width: 1080px;
+  }
+  .article-shell.has-toc {
+    display: grid;
+    grid-template-columns: minmax(0, 70ch) 230px;
+    gap: 3rem;
+    align-items: start;
+    justify-content: space-between;
+  }
+  .article-body {
+    min-width: 0;
+  }
   .article-header {
     padding: 1.5rem 0 2rem;
     border-bottom: 1px solid var(--gray-20);
-    margin-bottom: 2.5rem;
+    margin-bottom: 2rem;
   }
   .meta-row {
     display: flex;
@@ -81,12 +167,12 @@ const { item, active, seoTitle, canonicalPath, schemaType, eyebrow, statusLabel,
   }
   .reading-pill {
     font-size: 0.78rem;
-    color: #38bdf8;
+    color: var(--accent);
     font-weight: 600;
   }
   .status-pill {
     font-size: 0.78rem;
-    color: #10b981;
+    color: var(--accent-green);
     font-weight: 600;
   }
   h1 {
@@ -113,5 +199,152 @@ const { item, active, seoTitle, canonicalPath, schemaType, eyebrow, statusLabel,
     font-family: var(--font-mono);
     font-size: 0.78rem;
     color: var(--gray-60);
+  }
+
+  /* Table of Contents */
+  .toc-mobile {
+    display: none;
+    border: 1px solid var(--gray-20);
+    background: var(--gray-10);
+    padding: 0.85rem 1.1rem;
+    margin-bottom: 2rem;
+  }
+  .toc-summary {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--accent);
+    cursor: pointer;
+    font-weight: 600;
+    list-style: none;
+  }
+  .toc-summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc-mobile[open] .toc-summary {
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--gray-20);
+  }
+  .toc-desktop {
+    display: block;
+    padding-top: 1.5rem;
+  }
+  .toc-sticky {
+    position: sticky;
+    top: 5.5rem;
+    max-height: calc(100vh - 7rem);
+    overflow-y: auto;
+    border-left: 1px solid var(--gray-20);
+    padding-left: 1rem;
+  }
+  .toc-title {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--gray-50);
+    letter-spacing: 0.04em;
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+  }
+  .toc-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0;
+    margin: 0;
+  }
+  .toc-sub {
+    padding-left: 0.85rem;
+  }
+  .toc-link {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: var(--gray-60);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .toc-link:hover,
+  .toc-link.is-active {
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .toc-link.is-active {
+    font-weight: 600;
+  }
+
+  /* Related Reading */
+  .related-section {
+    margin-top: 3.5rem;
+    padding-top: 2rem;
+    border-top: 1px dashed var(--gray-20);
+  }
+  .related-head {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: var(--gray-60);
+    letter-spacing: 0.03em;
+    margin-bottom: 1.15rem;
+  }
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 1rem;
+  }
+  .related-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 1.15rem;
+    border: 1px solid var(--gray-20);
+    background: var(--gray-0);
+    text-decoration: none;
+    transition: border-color 0.2s, background-color 0.2s;
+  }
+  .related-card:hover {
+    border-color: var(--gray-60);
+    background: var(--gray-10);
+  }
+  .related-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+  }
+  .related-kind {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .related-date {
+    color: var(--gray-50);
+  }
+  .related-title {
+    font-family: var(--font-sans);
+    font-size: 0.98rem;
+    color: var(--gray-100);
+    line-height: 1.35;
+  }
+  .related-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--gray-60);
+  }
+
+  @media (max-width: 1024px) {
+    .article-shell.has-toc {
+      display: block;
+    }
+    .toc-desktop {
+      display: none;
+    }
+    .toc-mobile {
+      display: block;
+    }
   }
 </style>

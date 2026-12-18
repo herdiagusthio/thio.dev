@@ -1,22 +1,24 @@
 ---
 import { render } from 'astro:content';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
-import { getEntries } from '../../lib/content';
+import { getRelatedItems } from '../../lib/articles';
+import { getAllEntries, getEntries } from '../../lib/content';
 
 export async function getStaticPaths() {
-  const items = await getEntries('engineering');
+  const [items, allEntries] = await Promise.all([getEntries('engineering'), getAllEntries()]);
   return items.map((item, idx) => ({
     params: { slug: item.slug },
     props: {
       item,
+      related: getRelatedItems(item, allEntries, 3),
       prev: idx < items.length - 1 ? { title: items[idx + 1].title, url: `/showcase/${items[idx + 1].slug}`, label: 'CASE STUDY' } : null,
       next: idx > 0 ? { title: items[idx - 1].title, url: `/showcase/${items[idx - 1].slug}`, label: 'CASE STUDY' } : null,
     },
   }));
 }
 
-const { item, prev, next } = Astro.props;
-const { Content } = await render(item.entry);
+const { item, related, prev, next } = Astro.props;
+const { Content, headings } = await render(item.entry);
 ---
 <ArticleLayout
   item={item}
@@ -28,6 +30,8 @@ const { Content } = await render(item.entry);
   back={{ href: '/showcase', label: '[ ← RETURN TO SHOWCASE ]' }}
   prev={prev}
   next={next}
+  headings={headings}
+  related={related}
 >
   <Content />
 </ArticleLayout>

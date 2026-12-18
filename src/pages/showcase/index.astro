@@ -168,7 +168,7 @@ const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 10);
     background: rgba(56, 189, 248, 0.04);
   }
   .lab-card.highlight-cyan:hover {
-    border-color: #38bdf8;
+    border-color: var(--accent);
     background: rgba(56, 189, 248, 0.1);
   }
   .lab-card.highlight-blue {
@@ -186,7 +186,7 @@ const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 10);
     font-size: 0.72rem;
     margin-bottom: 0.85rem;
   }
-  .lab-pill.live { color: #10b981; font-weight: 600; }
+  .lab-pill.live { color: var(--accent-green); font-weight: 600; }
   .lab-pill.interactive { color: #60a5fa; font-weight: 600; }
   .lab-tech { color: var(--gray-60); }
   .lab-card h3 {
@@ -241,7 +241,7 @@ const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 10);
     margin-bottom: 0.9rem;
   }
   .card-reading {
-    color: #38bdf8;
+    color: var(--accent);
   }
   .card-title {
     font-family: var(--font-sans);

@@ -1,0 +1,388 @@
+<dialog id="siteSearchDialog" class="search-dialog" aria-labelledby="siteSearchTitle">
+  <div class="search-panel">
+    <div class="search-head">
+      <label id="siteSearchTitle" for="siteSearchInput" class="sr-only">Search thio.dev</label>
+      <span class="search-prompt" aria-hidden="true">&gt;</span>
+      <input
+        id="siteSearchInput"
+        class="search-modal-input"
+        type="search"
+        placeholder="Search essays, case studies, and ADRs... (#tag or keywords)"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" id="siteSearchClose" class="search-close-btn" aria-label="Close search">[ ESC ]</button>
+    </div>
+
+    <div class="search-tabs" role="tablist" aria-label="Filter search by section">
+      <button type="button" class="search-tab active" role="tab" aria-selected="true" data-search-kind="all">All</button>
+      <button type="button" class="search-tab" role="tab" aria-selected="false" data-search-kind="blog">Blog</button>
+      <button type="button" class="search-tab" role="tab" aria-selected="false" data-search-kind="engineering">Showcase</button>
+      <button type="button" class="search-tab" role="tab" aria-selected="false" data-search-kind="decisions">ADRs</button>
+      <span id="siteSearchCount" class="search-count" aria-live="polite"></span>
+    </div>
+
+    <ul id="siteSearchResults" class="search-results" role="listbox" aria-label="Search results"></ul>
+    <p id="siteSearchEmpty" class="search-empty" hidden>No matching entries. Try another keyword or #tag.</p>
+
+    <div class="search-foot" aria-hidden="true">
+      <span>↑↓ navigate</span>
+      <span>↵ open</span>
+      <span>esc close</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { SEARCH_KIND_LABEL, searchEntries, type SearchEntry, type SearchKind } from '../lib/search';
+
+  const dialog = document.getElementById('siteSearchDialog') as HTMLDialogElement | null;
+  const input = document.getElementById('siteSearchInput') as HTMLInputElement | null;
+  const closeBtn = document.getElementById('siteSearchClose') as HTMLButtonElement | null;
+  const resultsList = document.getElementById('siteSearchResults') as HTMLUListElement | null;
+  const emptyMsg = document.getElementById('siteSearchEmpty') as HTMLParagraphElement | null;
+  const countEl = document.getElementById('siteSearchCount') as HTMLSpanElement | null;
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-search-kind]'));
+
+  if (dialog && input && resultsList && emptyMsg && countEl) {
+    let entries: SearchEntry[] | null = null;
+    let loadingPromise: Promise<SearchEntry[]> | null = null;
+    let activeKind: 'all' | SearchKind = 'all';
+    let activeIdx = 0;
+    let currentMatches: SearchEntry[] = [];
+
+    const loadIndex = async (): Promise<SearchEntry[]> => {
+      if (entries) return entries;
+      if (!loadingPromise) {
+        loadingPromise = fetch('/search-index.json')
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json() as Promise<SearchEntry[]>;
+          })
+          .then((data) => {
+            entries = Array.isArray(data) ? data : [];
+            return entries;
+          })
+          .catch(() => {
+            loadingPromise = null;
+            return [];
+          });
+      }
+      return loadingPromise;
+    };
+
+    const syncHighlight = () => {
+      const items = Array.from(resultsList.querySelectorAll<HTMLLIElement>('li'));
+      items.forEach((li, idx) => {
+        const selected = idx === activeIdx;
+        li.classList.toggle('is-selected', selected);
+        li.setAttribute('aria-selected', String(selected));
+        if (selected) li.scrollIntoView({ block: 'nearest' });
+      });
+    };
+
+    const renderResults = () => {
+      if (!entries) return;
+      currentMatches = searchEntries(entries, input.value, activeKind, 14);
+      activeIdx = 0;
+      resultsList.textContent = '';
+
+      countEl.textContent = `[${currentMatches.length}]`;
+      emptyMsg.hidden = currentMatches.length > 0;
+
+      for (let idx = 0; idx < currentMatches.length; idx++) {
+        const item = currentMatches[idx];
+        const li = document.createElement('li');
+        li.className = idx === 0 ? 'search-item is-selected' : 'search-item';
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', String(idx === 0));
+
+        const link = document.createElement('a');
+        link.href = item.url;
+        link.className = 'search-item-link';
+        link.addEventListener('mouseenter', () => {
+          activeIdx = idx;
+          syncHighlight();
+        });
+
+        const top = document.createElement('div');
+        top.className = 'search-item-meta';
+
+        const kindSpan = document.createElement('span');
+        kindSpan.className = 'search-item-kind';
+        kindSpan.textContent = `[${SEARCH_KIND_LABEL[item.kind]}]`;
+        top.appendChild(kindSpan);
+
+        if (item.lang === 'id') {
+          const langSpan = document.createElement('span');
+          langSpan.className = 'search-item-lang';
+          langSpan.textContent = '[ID]';
+          top.appendChild(langSpan);
+        }
+
+        const dateSpan = document.createElement('span');
+        dateSpan.className = 'search-item-date';
+        dateSpan.textContent = item.date;
+        top.appendChild(dateSpan);
+
+        const titleEl = document.createElement('strong');
+        titleEl.className = 'search-item-title';
+        titleEl.lang = item.lang;
+        titleEl.textContent = item.title;
+
+        const summaryEl = document.createElement('p');
+        summaryEl.className = 'search-item-summary';
+        summaryEl.lang = item.lang;
+        summaryEl.textContent = item.summary;
+
+        link.appendChild(top);
+        link.appendChild(titleEl);
+        if (item.summary) link.appendChild(summaryEl);
+        li.appendChild(link);
+        resultsList.appendChild(li);
+      }
+    };
+
+    const openSearch = async () => {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      input.focus();
+      input.select();
+      if (!entries) {
+        countEl.textContent = '[...]';
+        await loadIndex();
+      }
+      renderResults();
+    };
+
+    const closeSearch = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    for (const trigger of document.querySelectorAll<HTMLElement>('[data-open-search]')) {
+      trigger.addEventListener('click', () => {
+        void openSearch();
+      });
+    }
+
+    closeBtn?.addEventListener('click', closeSearch);
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) closeSearch();
+    });
+
+    input.addEventListener('input', renderResults);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (currentMatches.length > 0) {
+          activeIdx = (activeIdx + 1) % currentMatches.length;
+          syncHighlight();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (currentMatches.length > 0) {
+          activeIdx = (activeIdx - 1 + currentMatches.length) % currentMatches.length;
+          syncHighlight();
+        }
+      } else if (e.key === 'Enter' && currentMatches[activeIdx]) {
+        e.preventDefault();
+        window.location.assign(currentMatches[activeIdx].url);
+      }
+    });
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const nextKind = (tab.dataset.searchKind || 'all') as 'all' | SearchKind;
+        activeKind = nextKind;
+        for (const t of tabs) {
+          const isSelected = t === tab;
+          t.classList.toggle('active', isSelected);
+          t.setAttribute('aria-selected', String(isSelected));
+        }
+        renderResults();
+        input.focus();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (dialog.open) closeSearch();
+        else void openSearch();
+        return;
+      }
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !dialog.open) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName ?? '';
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !target?.isContentEditable) {
+          e.preventDefault();
+          void openSearch();
+        }
+      }
+    });
+  }
+</script>
+
+<style>
+  .search-dialog {
+    width: min(680px, calc(100vw - 2rem));
+    max-width: none;
+    margin: min(12vh, 6rem) auto auto;
+    padding: 0;
+    border: 1px solid var(--gray-30);
+    background: var(--gray-0);
+    color: var(--gray-100);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  }
+  .search-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+  }
+  .search-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .search-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    border-bottom: 1px solid var(--gray-20);
+  }
+  .search-prompt {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .search-modal-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    color: var(--gray-100);
+    font-family: var(--font-mono);
+    font-size: 0.92rem;
+    outline: none;
+  }
+  .search-modal-input::placeholder {
+    color: var(--gray-50);
+  }
+  .search-close-btn {
+    background: transparent;
+    border: 1px solid var(--gray-20);
+    color: var(--gray-60);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.25rem 0.5rem;
+    cursor: pointer;
+  }
+  .search-close-btn:hover {
+    color: var(--gray-100);
+    border-color: var(--gray-60);
+  }
+  .search-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.65rem 1.1rem;
+    border-bottom: 1px solid var(--gray-20);
+    background: var(--gray-10);
+  }
+  .search-tab {
+    background: var(--gray-0);
+    border: 1px solid var(--gray-20);
+    color: var(--gray-60);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    padding: 0.25rem 0.6rem;
+    cursor: pointer;
+  }
+  .search-tab:hover,
+  .search-tab.active {
+    color: var(--gray-100);
+    border-color: var(--accent);
+  }
+  .search-count {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--gray-50);
+  }
+  .search-results {
+    list-style: none;
+    max-height: min(56vh, 420px);
+    overflow-y: auto;
+    padding: 0.45rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .search-item {
+    border: 1px solid transparent;
+  }
+  .search-item.is-selected {
+    background: var(--gray-10);
+    border-color: var(--gray-30);
+  }
+  .search-item-link {
+    display: block;
+    padding: 0.75rem 0.85rem;
+    text-decoration: none;
+    color: inherit;
+  }
+  .search-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    margin-bottom: 0.25rem;
+  }
+  .search-item-kind {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .search-item-lang {
+    color: var(--accent-green);
+  }
+  .search-item-date {
+    color: var(--gray-50);
+    margin-left: auto;
+  }
+  .search-item-title {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.98rem;
+    color: var(--gray-100);
+    margin-bottom: 0.2rem;
+  }
+  .search-item-summary {
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    color: var(--gray-60);
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .search-empty {
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: var(--gray-60);
+    padding: 2rem 1.25rem;
+    text-align: center;
+  }
+  .search-foot {
+    display: flex;
+    gap: 1.25rem;
+    padding: 0.6rem 1.1rem;
+    border-top: 1px solid var(--gray-20);
+    background: var(--gray-10);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--gray-50);
+  }
+</style>

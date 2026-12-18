@@ -1,22 +1,24 @@
 ---
 import { render } from 'astro:content';
 import ArticleLayout from '../../layouts/ArticleLayout.astro';
-import { getEntries } from '../../lib/content';
+import { getRelatedItems } from '../../lib/articles';
+import { getAllEntries, getEntries } from '../../lib/content';
 
 export async function getStaticPaths() {
-  const posts = await getEntries('blog');
+  const [posts, allEntries] = await Promise.all([getEntries('blog'), getAllEntries()]);
   return posts.map((post, idx) => ({
     params: { slug: post.slug },
     props: {
       post,
+      related: getRelatedItems(post, allEntries, 3),
       prev: idx < posts.length - 1 ? { title: posts[idx + 1].title, url: `/blog/${posts[idx + 1].slug}`, label: 'ESSAY' } : null,
       next: idx > 0 ? { title: posts[idx - 1].title, url: `/blog/${posts[idx - 1].slug}`, label: 'ESSAY' } : null,
     },
   }));
 }
 
-const { post, prev, next } = Astro.props;
-const { Content } = await render(post.entry);
+const { post, related, prev, next } = Astro.props;
+const { Content, headings } = await render(post.entry);
 ---
 <ArticleLayout
   item={post}
@@ -28,6 +30,8 @@ const { Content } = await render(post.entry);
   back={{ href: '/blog', label: '[ ← RETURN TO BLOG ]' }}
   prev={prev}
   next={next}
+  headings={headings}
+  related={related}
 >
   <Content />
 </ArticleLayout>

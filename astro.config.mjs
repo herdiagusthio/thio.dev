@@ -65,9 +65,16 @@ export default defineConfig({
     }),
   ],
   markdown: {
-    // Match the previous marked output: no curly quotes, no Shiki colors.
+    // Keep straight quotes; enable build-time dual-theme Shiki syntax highlighting (0 KB client JS).
     processor: satteri({ mdastPlugins: [stripFirstH1], features: { smartPunctuation: false } }),
-    syntaxHighlight: false,
+    syntaxHighlight: 'shiki',
+    shikiConfig: {
+      themes: {
+        dark: 'github-dark-default',
+        light: 'github-light-default',
+      },
+      defaultColor: 'dark',
+    },
   },
   security: {
     csp: {

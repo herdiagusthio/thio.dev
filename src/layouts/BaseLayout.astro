@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import SeoHead, { type Props as SeoProps } from '../components/SeoHead.astro';
 import Topbar, { type Props as TopbarProps } from '../components/Topbar.astro';
+import SearchModal from '../components/SearchModal.astro';
 
 export type Props = SeoProps & TopbarProps;
 
@@ -22,5 +23,6 @@ const year = new Date().getFullYear();
       <span>© {year} Herdi Agusthio · Software Engineer</span>
       <slot name="footer" />
     </footer>
+    <SearchModal />
   </body>
 </html>

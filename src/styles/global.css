@@ -1,5 +1,6 @@
 :root {
-  /* A-001: Absolute Grayscale */
+  color-scheme: dark;
+  /* A-001: Absolute Grayscale (Dark Console Default) */
   --gray-0: #000000;
   --gray-10: #141414;
   --gray-20: #2b2b2b;
@@ -12,9 +13,38 @@
   --gray-90: #e5e5e5;
   --gray-100: #ffffff;
 
+  --accent: #38bdf8;
+  --accent-green: #10b981;
+  --surface-topbar: rgba(0, 0, 0, 0.88);
+  --surface-tint: rgba(255, 255, 255, 0.03);
+  --surface-code-btn: rgba(0, 0, 0, 0.78);
+  --surface-bento: linear-gradient(145deg, #07131a, var(--gray-0) 65%);
+
   --z-nav: 100;
 
   /* Brand typography: --font-sans (Outfit) and --font-mono (JetBrains Mono) come from <Font> in SeoHead */
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --gray-0: #fafafa;
+  --gray-10: #f1f4f8;
+  --gray-20: #d6dde6;
+  --gray-30: #b5c0ce;
+  --gray-40: #8896a6;
+  --gray-50: #647182;
+  --gray-60: #4d5866;
+  --gray-70: #38414e;
+  --gray-80: #222933;
+  --gray-90: #131820;
+  --gray-100: #0a0d12;
+
+  --accent: #0284c7;
+  --accent-green: #059669;
+  --surface-topbar: rgba(250, 250, 250, 0.92);
+  --surface-tint: rgba(15, 23, 42, 0.04);
+  --surface-code-btn: rgba(255, 255, 255, 0.92);
+  --surface-bento: linear-gradient(145deg, #e0f2fe, var(--gray-0) 65%);
 }
 
 /* Reset / Base */
@@ -53,7 +83,7 @@ a:hover {
   border-bottom: 1px solid var(--gray-20);
   position: sticky;
   top: 0;
-  background: rgba(0, 0, 0, 0.88);
+  background: var(--surface-topbar);
   backdrop-filter: blur(10px);
   z-index: var(--z-nav);
 }
@@ -121,8 +151,8 @@ a:hover {
 .status-indicator {
   width: 8px;
   height: 8px;
-  background: #10b981;
-  box-shadow: 0 0 8px #10b981;
+  background: var(--accent-green);
+  box-shadow: 0 0 8px var(--accent-green);
   border-radius: 50%;
 }
 .page-title {
@@ -146,7 +176,7 @@ a:hover {
   padding: 0.65rem 0.9rem;
 }
 .search-input:focus {
-  border-color: #38bdf8;
+  border-color: var(--accent);
 }
 .tag-chips {
   display: flex;
@@ -213,7 +243,7 @@ a:hover {
 .adr-status {
   font-family: var(--font-mono);
   font-size: 0.74rem;
-  color: #10b981;
+  color: var(--accent-green);
   white-space: nowrap;
 }
 .adr-status.superseded {
@@ -272,8 +302,8 @@ a:hover {
   margin: 2.25rem 0;
 }
 .prose blockquote {
-  border-left: 3px solid #38bdf8;
-  background: rgba(56, 189, 248, 0.04);
+  border-left: 3px solid var(--accent);
+  background: rgba(56, 189, 248, 0.06);
   padding: 0.85rem 1.15rem;
   margin: 1.5rem 0;
   font-style: italic;
@@ -288,6 +318,34 @@ a:hover {
   line-height: 1.6;
   overflow-x: auto;
   margin-bottom: 1.5rem;
+}
+.prose pre.astro-code {
+  padding-right: 4.5rem;
+}
+:root[data-theme='light'] .astro-code,
+:root[data-theme='light'] .astro-code span {
+  color: var(--shiki-light) !important;
+  background-color: var(--shiki-light-bg) !important;
+}
+.heading-anchor {
+  margin-left: 0.45rem;
+  background: transparent;
+  border: none;
+  color: var(--gray-40);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 0.2rem;
+  opacity: 0.45;
+  transition: opacity 0.15s, color 0.15s;
+}
+.prose h2:hover .heading-anchor,
+.prose h3:hover .heading-anchor,
+.heading-anchor:hover,
+.heading-anchor:focus-visible {
+  opacity: 1;
+  color: var(--accent);
 }
 .prose code {
   font-family: var(--font-mono);
@@ -324,14 +382,14 @@ a:hover {
   font-weight: 600;
 }
 .prose tr:nth-child(even) td {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--surface-tint);
 }
 
 .code-copy-btn {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
-  background: rgba(0, 0, 0, 0.75);
+  background: var(--surface-code-btn);
   color: var(--gray-70);
   border: 1px solid var(--gray-30);
   font-family: var(--font-mono);

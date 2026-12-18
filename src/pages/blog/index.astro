@@ -4,6 +4,8 @@ import { getEntries } from '../../lib/content';
 
 const items = await getEntries('blog');
 const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 12);
+const enCount = items.filter((i) => i.lang === 'en').length;
+const idCount = items.filter((i) => i.lang === 'id').length;
 ---
 <BaseLayout
   title="Engineering Blog & Reflections — Herdi Agusthio (thio.dev)"
@@ -24,17 +26,24 @@ const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 12);
         Long-form essays, career reflections, and hands-on system deep-dives on software craftsmanship, distributed architectures, and building in the autonomous AI era.
       </p>
 
-      <!-- Search & Tag Filter Bar -->
+      <!-- Search, Language & Tag Filter Bar -->
       <div class="filter-bar">
-        <input
-          type="search"
-          class="search-input"
-          placeholder="Search essays by title, summary, or #tag..."
-          aria-label="Search blog essays"
-          data-filter-input
-        />
+        <div class="filter-top-row">
+          <input
+            type="search"
+            class="search-input"
+            placeholder="Search essays by title, summary, or #tag..."
+            aria-label="Search blog essays"
+            data-filter-input
+          />
+          <div class="lang-chips" role="group" aria-label="Filter essays by language">
+            <button type="button" class="chip-btn active" aria-pressed="true" data-filter-lang="all">All ({items.length})</button>
+            <button type="button" class="chip-btn" aria-pressed="false" data-filter-lang="en">EN ({enCount})</button>
+            <button type="button" class="chip-btn" aria-pressed="false" data-filter-lang="id">ID ({idCount})</button>
+          </div>
+        </div>
         <div class="tag-chips">
-          <button type="button" class="chip-btn active" aria-pressed="true" data-filter-chip="all">All ({items.length})</button>
+          <button type="button" class="chip-btn active" aria-pressed="true" data-filter-chip="all">All tags</button>
           {allTags.map((tag) => (
             <button type="button" class="chip-btn" aria-pressed="false" data-filter-chip={tag}>#{tag}</button>
           ))}
@@ -50,6 +59,7 @@ const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 12);
           data-title={item.title.toLowerCase()}
           data-summary={item.summaryText.toLowerCase()}
           data-tags={item.tags.join(',').toLowerCase()}
+          data-lang={item.lang}
         >
           <div>
             <div class="card-header">
@@ -102,6 +112,25 @@ const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 12);
     flex-direction: column;
     gap: 0.85rem;
   }
+  .filter-top-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .filter-top-row .search-input {
+    flex: 1 1 260px;
+  }
+  .lang-chips {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+  .lang-chips .chip-btn {
+    white-space: nowrap;
+    height: 100%;
+    min-height: 38px;
+  }
   .blog-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
@@ -131,7 +160,7 @@ const allTags = Array.from(new Set(items.flatMap((i) => i.tags))).slice(0, 12);
     gap: 0.5rem;
   }
   .card-reading {
-    color: #38bdf8;
+    color: var(--accent);
   }
   .card-title {
     font-family: var(--font-sans);
