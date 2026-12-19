@@ -27,6 +27,15 @@ const article = z.object({
   featured: z.boolean().default(false), // shown on the homepage (case studies)
 });
 
+const nowPage = z.object({
+  title: z.string().min(1),
+  date: day,
+  summary: z.string().min(20),
+  location: z.string().optional(),
+  status: z.literal('published'),
+  lang: z.enum(['en', 'id']).default('en'),
+});
+
 export const collections = {
   blog: defineCollection({ loader: glob({ base: './content/blog', pattern: '*.md' }), schema: article }),
   engineering: defineCollection({ loader: glob({ base: './content/engineering', pattern: '*.md' }), schema: article }),
@@ -34,4 +43,5 @@ export const collections = {
     loader: glob({ base: './content/decisions', pattern: '*.md' }),
     schema: z.object({ ...base, status: z.enum(['accepted', 'superseded']) }),
   }),
+  now: defineCollection({ loader: glob({ base: './content', pattern: 'now.md' }), schema: nowPage }),
 };

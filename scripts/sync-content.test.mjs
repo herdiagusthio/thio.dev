@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { copyDir, isPublic, loadPublicCatalog, NUMBERED_ADR, sanitizeCatalogForPublic, sanitizeMarkdownForPublic } from './sync-content.mjs';
+import { copyDir, copySinglePublicFile, isPublic, loadPublicCatalog, NUMBERED_ADR, sanitizeCatalogForPublic, sanitizeMarkdownForPublic } from './sync-content.mjs';
 
 const PUBLISHED = ['published'];
 const ADR = ['accepted', 'superseded'];
@@ -90,6 +90,31 @@ test('sanitizeMarkdownForPublic: scrubs file:/// links, OS username, private nip
   assert.match(clean, /See `scripts\/chatgpt-oauth\.py`\./);
   assert.match(clean, /https:\/\/<internal-host>/);
   assert.match(clean, /https:\/\/thio\.dev/);
+});
+
+test('copySinglePublicFile: syncs published /now with sanitization and removes stale file if unpublished or missing', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-now-'));
+  try {
+    const src = path.join(tmp, 'now.md');
+    const dest = path.join(tmp, 'out', 'now.md');
+
+    fs.writeFileSync(src, '---\ntitle: Now\ndate: 2026-12-19\nsummary: Current engineering focus.\nstatus: published\n---\nRunning on `127.0.0.1:3030` for user thiohermes.\n');
+    assert.equal(copySinglePublicFile(src, dest, PUBLISHED), true);
+    const written = fs.readFileSync(dest, 'utf8');
+    assert.doesNotMatch(written, /3030|thiohermes/);
+
+    // Turning status into draft must prune the previously synced file
+    fs.writeFileSync(src, '---\ntitle: Now\ndate: 2026-12-19\nstatus: draft\n---\nPRIVATE-DRAFT\n');
+    assert.equal(copySinglePublicFile(src, dest, PUBLISHED), false);
+    assert.equal(fs.existsSync(dest), false);
+
+    // Missing source file returns false safely
+    fs.unlinkSync(src);
+    assert.equal(copySinglePublicFile(src, dest, PUBLISHED), false);
+    assert.equal(fs.existsSync(dest), false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('main: a missing or incomplete source fails instead of building whatever content/ holds', () => {

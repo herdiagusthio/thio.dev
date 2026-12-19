@@ -49,6 +49,7 @@ export function buildLlmsTxt(origin: string, collections: LlmsCollections): stri
     `- [Architecture Decision Records](${base}/decisions): Accepted and superseded technical ADRs`,
     `- [Infrastructure](${base}/infrastructure): Public topology of live applications and services`,
     `- [Live Agent Office](${base}/office): Real-time 2D/3D telemetry of the Hermes AI organization`,
+    `- [Now](${base}/now): What Herdi Agusthio is actively building and exploring right now`,
     `- [About](${base}/about): Background, engineering principles, and agent roster`,
     `- [RSS Feed](${base}/rss.xml): Syndicated engineering blog feed`,
     `- [Sitemap](${base}/sitemap-index.xml): Full canonical URL index`,

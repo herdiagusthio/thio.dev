@@ -16,6 +16,10 @@ ip=$(getent ahostsv4 "$host" | awk 'NR == 1 { print $1 }')
 pin=(--resolve "$host:$port:$ip")
 paths=$(grep -ho '<loc>[^<]*</loc>' dist/sitemap-[0-9]*.xml | sed -E 's#<loc>https?://[^/]+([^<]*)</loc>#\1#')
 paths+=$'\n/rss.xml\n/robots.txt\n/llms.txt\n/search-index.json\n/sitemap-index.xml\n/k8s/\n/og-default.png\n/js/office3d.bundle.js'
+sample_og=$(find dist/og -type f -name '*.png' 2>/dev/null | sort | head -n 1 | sed 's#^dist##')
+if [ -n "$sample_og" ]; then
+  paths+=$'\n'"$sample_og"
+fi
 
 checks=0
 failed=0

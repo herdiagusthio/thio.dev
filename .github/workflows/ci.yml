@@ -25,7 +25,7 @@ jobs:
       - run: npm run build
       - name: Public samples built, private samples kept out of dist/
         run: |
-          ls dist/decisions/001-sample-static-site/index.html dist/blog/sample-post/index.html dist/showcase/sample-case-study/index.html
+          ls dist/decisions/001-sample-static-site/index.html dist/blog/sample-post/index.html dist/showcase/sample-case-study/index.html dist/now/index.html dist/og/blog/sample-post.png dist/search-index.json
           grep -q 'id="app-sample-site"' dist/infrastructure/index.html || { echo "::error::public sample app missing from /infrastructure"; exit 1; }
           grep -q '<h1 lang="id"' dist/blog/sample-post-id/index.html || { echo "::error::lang: id post rendered without lang=\"id\""; exit 1; }
           # -i: URL hosts are lowercased, so a leaked fixture domain shows up as private-fixture

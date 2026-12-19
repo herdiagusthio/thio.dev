@@ -73,6 +73,21 @@ export function copyDir(srcDir, destDir, allowed, namePattern = /^/) {
   return validFiles.size;
 }
 
+export function copySinglePublicFile(srcFile, destFile, allowed) {
+  fs.mkdirSync(path.dirname(destFile), { recursive: true });
+  if (fs.existsSync(srcFile)) {
+    const raw = fs.readFileSync(srcFile, 'utf8');
+    if (isPublic(raw, allowed)) {
+      fs.writeFileSync(destFile, sanitizeMarkdownForPublic(raw), 'utf8');
+      return true;
+    }
+  }
+  if (fs.existsSync(destFile)) {
+    fs.unlinkSync(destFile);
+  }
+  return false;
+}
+
 function main() {
   const siteRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const source = process.env.SECOND_BRAIN_DIR || path.resolve(siteRoot, '..', 'second-brain');
@@ -94,6 +109,15 @@ function main() {
     console.log(`  ${dest}/  ${n} file(s)`);
     total += n;
   }
+
+  // Optional /now page: copied only when status is published, otherwise removed so drafts never leak.
+  const syncedNow = copySinglePublicFile(
+    path.join(source, 'knowledge', 'now.md'),
+    path.join(siteRoot, 'content', 'now.md'),
+    ['published'],
+  );
+  console.log(`  now.md  ${syncedNow ? 'published' : 'omitted (not published)'}`);
+  if (syncedNow) total += 1;
 
   // Infrastructure page data: always rewritten, so a missing catalog never leaves a stale snapshot.
   const infra = loadPublicCatalog(path.join(source, 'infrastructure', 'catalog.json'));

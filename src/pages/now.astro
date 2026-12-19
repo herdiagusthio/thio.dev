@@ -1,0 +1,71 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ContactCta from '../components/ContactCta.astro';
+
+const entries = await getCollection('now');
+const entry = entries[0] ?? null;
+const rendered = entry ? await render(entry) : null;
+const Content = rendered?.Content;
+
+const title = entry?.data.title ?? "What I'm Building Now";
+const description =
+  entry?.data.summary ??
+  'A living snapshot of what Herdi Agusthio is actively building, engineering, and exploring right now.';
+const updatedDate = entry?.data.date ?? null;
+const location = entry?.data.location ?? null;
+const lang = entry?.data.lang ?? 'en';
+---
+<BaseLayout
+  title={`${title} — Herdi Agusthio (thio.dev)`}
+  description={description}
+  canonicalPath="/now"
+  schemaType="ProfilePage"
+  lang={lang}
+  active="now"
+>
+  <main id="main" class="wrap main-container">
+    <header class="page-hero">
+      <div class="meta-status">
+        <span class="status-indicator"></span>
+        <span class="mono-label">[SYS_STATUS: NOW]</span>
+        {updatedDate && <span class="mono-label">[UPDATED:{updatedDate}]</span>}
+        {location && <span class="mono-label">[{location.toUpperCase()}]</span>}
+      </div>
+      <h1 class="page-title" lang={lang}>{title}</h1>
+      <p class="hero-desc" lang={lang}>{description}</p>
+    </header>
+
+    {Content ? (
+      <div class="prose" lang={lang}>
+        <Content />
+      </div>
+    ) : (
+      <p class="empty-note">No published /now snapshot in this build yet.</p>
+    )}
+
+    <ContactCta />
+  </main>
+  <a slot="footer" href="/" class="back-link">[ ← RETURN TO CONSOLE ]</a>
+</BaseLayout>
+
+<style>
+  .page-hero {
+    border-bottom: 1px dashed var(--gray-30);
+    padding-bottom: 2rem;
+    margin-bottom: 2.5rem;
+  }
+  .hero-desc {
+    font-family: var(--font-sans);
+    font-size: 1.1rem;
+    line-height: 1.65;
+    color: var(--gray-70);
+    max-width: 68ch;
+  }
+  .empty-note {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--gray-60);
+    padding: 2rem 0;
+  }
+</style>

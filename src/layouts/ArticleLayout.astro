@@ -2,10 +2,11 @@
 import BaseLayout from './BaseLayout.astro';
 import ArticleEnhancer, { type NavLink } from '../components/ArticleEnhancer.astro';
 import ContactCta from '../components/ContactCta.astro';
-import { filterTocHeadings, type RelatedEntry, type TocHeading } from '../lib/articles';
+import { filterTocHeadings, type EntryKind, type RelatedEntry, type TocHeading } from '../lib/articles';
+import { ogImagePath } from '../lib/og';
 
 export interface Props {
-  item: { title: string; date: string; tags: string[]; readingTimeMinutes: number; summaryText: string; lang: 'en' | 'id' };
+  item: { slug: string; kind: EntryKind; title: string; date: string; tags: string[]; readingTimeMinutes: number; summaryText: string; lang: 'en' | 'id' };
   active: 'blog' | 'showcase';
   seoTitle: string;
   canonicalPath: string;
@@ -38,12 +39,14 @@ const {
 
 const toc = filterTocHeadings(headings);
 const hasToc = toc.length > 0;
+const ogImage = ogImagePath(item.kind, item.slug);
 ---
 <BaseLayout
   title={seoTitle}
   description={item.summaryText}
   canonicalPath={canonicalPath}
   ogType="article"
+  ogImage={ogImage}
   publishedDate={item.date}
   tags={item.tags}
   readingTimeMinutes={item.readingTimeMinutes}
