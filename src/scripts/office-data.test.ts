@@ -34,7 +34,7 @@ test('normalizeSnapshot: validates stations and merges the static roster', () =>
     {
       agents: [
         station({ role: 'Live Role', colors: { hair: '#111', skin: '#fed7aa', shirt: '#abcdef', pants: '#000000' } }),
-        station({ id: 'lexa', name: 'Lexa', seat: 6, colors: { hair: 'red; background:url(//evil)', skin: '#fff', shirt: '#fff', pants: '#fff' } }),
+        station({ id: 'caren', name: 'Caren', seat: 4, colors: { hair: 'red; background:url(//evil)', skin: '#fff', shirt: '#fff', pants: '#fff' } }),
         station({ id: 'ghost', name: 'Ghost', seat: 9 }),
         station({ id: 'nosat', seat: '2' }),
         station({ id: `x" onclick="alert(1)` }),
@@ -47,12 +47,12 @@ test('normalizeSnapshot: validates stations and merges the static roster', () =>
     AGENTS,
   );
   assert.ok(snap);
-  assert.deepEqual(snap.agents.map((a) => a.id), ['prime', 'lexa', 'ghost']);
-  const [prime, lexa, ghost] = snap.agents;
+  assert.deepEqual(snap.agents.map((a) => a.id), ['prime', 'caren', 'ghost']);
+  const [prime, caren, ghost] = snap.agents;
   assert.equal(prime.role, 'Live Role');
   assert.equal(prime.colors.shirt, '#abcdef');
   assert.deepEqual(prime.skills, AGENTS[1].skills, 'skills come from the static roster');
-  assert.deepEqual(lexa.colors, AGENTS[5].colors, 'invalid colors fall back to static');
+  assert.deepEqual(caren.colors, AGENTS[3].colors, 'invalid colors fall back to static');
   assert.equal(ghost.mission, '');
   assert.deepEqual(ghost.skills, []);
   assert.match(ghost.colors.hair, /^#[0-9a-f]{3,8}$/i);
@@ -77,8 +77,8 @@ test('normalizeSnapshot: activities, channels and summary', () => {
   );
   assert.ok(snap);
   assert.deepEqual(snap.activities, [
-    { icon: '⚡', agent: 'Prime', action: XSS, timeAgo: 'recently' },
-    { icon: '⚡', agent: '', action: 'x', timeAgo: 'recently' },
+    { icon: '⚡', agent: 'Prime', action: 'Active', timeAgo: 'recently' },
+    { icon: '⚡', agent: '', action: 'Active', timeAgo: 'recently' },
   ]);
   assert.deepEqual(snap.channels, [
     { name: '#raw', target: '#raw' },
@@ -116,7 +116,7 @@ test('normalizeSnapshot: pipeline, lastActive, channel status and offline count'
 });
 
 test('static roster: identity only, no invented live state', () => {
-  assert.equal(AGENTS.length, 7);
+  assert.equal(AGENTS.length, 4);
   for (const a of AGENTS) {
     assert.equal(a.state, 'Unknown');
     assert.equal(a.room, 'Lounge');

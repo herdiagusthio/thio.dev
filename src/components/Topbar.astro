@@ -1,6 +1,6 @@
 ---
 export interface Props {
-  active?: 'home' | 'showcase' | 'office' | 'blog' | 'now' | 'about' | 'contact' | 'infrastructure';
+  active?: 'home' | 'showcase' | 'decisions' | 'office' | 'blog' | 'now' | 'about' | 'contact' | 'infrastructure';
   wide?: boolean;
 }
 
@@ -22,6 +22,7 @@ const { active = 'home', wide = false } = Astro.props;
     <div class="topbar-right">
       <nav class="nav-links" aria-label="Primary Navigation">
         <a href="/showcase" aria-current={active === 'showcase' ? 'page' : undefined}>Showcase</a>
+        <a href="/decisions" aria-current={active === 'decisions' ? 'page' : undefined}>ADRs</a>
         <a href="/infrastructure" aria-current={active === 'infrastructure' ? 'page' : undefined}>Infrastructure</a>
         <a href="/office" aria-current={active === 'office' ? 'page' : undefined}>Office</a>
         <a href="/blog" aria-current={active === 'blog' ? 'page' : undefined}>Blog</a>

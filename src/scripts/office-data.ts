@@ -77,6 +77,23 @@ const HEX = /^#[0-9a-f]{3,8}$/i;
 const ID = /^[\w-]+$/;
 const STATES = ['Working', 'Reviewing', 'Collaborating', 'Idle', 'Offline'];
 const LAST_ACTIVE = ['today', 'this week', 'dormant'];
+// Defense-in-depth: even if the API ever sends unexpected text, never render real task titles publicly.
+export const PUBLIC_ACTIVITY_LABELS = [
+  'On standby',
+  'Offline',
+  'Started a task',
+  'Working on a task',
+  'Working on a session',
+  'Reviewing a task',
+  'Waiting for approval',
+  'In a conversation',
+  'Running a scheduled job',
+  'Ran a scheduled job',
+  'Finished a task',
+  'Active',
+];
+const sanitizePublicActivity = (v: unknown, fallback: string): string =>
+  typeof v === 'string' && PUBLIC_ACTIVITY_LABELS.includes(v) ? v : fallback;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
@@ -108,9 +125,9 @@ function toAgent(raw: unknown, roster: Agent[]): Agent | null {
     seat,
     role: str(raw.role) ?? known?.role ?? '',
     avatar: str(raw.avatar) ?? known?.avatar ?? '🤖',
-    currentTask: str(raw.currentTask) ?? '',
-    recentActivity: str(raw.recentActivity) ?? '',
-    activityLabel: str(raw.activityLabel) ?? '',
+    currentTask: sanitizePublicActivity(raw.currentTask, ''),
+    recentActivity: sanitizePublicActivity(raw.recentActivity, ''),
+    activityLabel: sanitizePublicActivity(raw.activityLabel, ''),
     lastActive: LAST_ACTIVE.find((v) => v === raw.lastActive),
     colors: colorsOf(raw.colors) ?? known?.colors ?? DEFAULT_COLORS,
     // Not exposed by the public API.
@@ -171,7 +188,7 @@ export function normalizeSnapshot(data: unknown, roster: Agent[]): Snapshot | nu
       activity?.filter(isRecord).map((a) => ({
         icon: str(a.icon) ?? '⚡',
         agent: str(a.agent) ?? '',
-        action: str(a.action) ?? '',
+        action: sanitizePublicActivity(a.action, 'Active'),
         timeAgo: str(a.timeAgo) ?? 'recently',
       })) ?? null,
     channels: topics?.map(toChannel).filter((c): c is Channel => c !== null) ?? null,

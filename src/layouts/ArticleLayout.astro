@@ -7,7 +7,7 @@ import { ogImagePath } from '../lib/og';
 
 export interface Props {
   item: { slug: string; kind: EntryKind; title: string; date: string; tags: string[]; readingTimeMinutes: number; summaryText: string; lang: 'en' | 'id' };
-  active: 'blog' | 'showcase';
+  active: 'blog' | 'showcase' | 'decisions';
   seoTitle: string;
   canonicalPath: string;
   schemaType: 'BlogPosting' | 'TechArticle';

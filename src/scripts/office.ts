@@ -121,9 +121,7 @@ function updateHudStatus(snapshot: Snapshot | null) {
   const pipeline = snapshot?.pipeline ?? null;
   const pipelinePill = $('pipelinePill');
   if (pipelinePill) {
-    pipelinePill.textContent = pipeline
-      ? `AI-DLC · ${pipeline.stage}${pipeline.ticketsTotal ? ` · ${pipeline.ticketsDone}/${pipeline.ticketsTotal} tickets` : ''}${pipeline.waitingForOwner ? ' · waiting for approval' : ''}`
-      : '';
+    pipelinePill.textContent = pipeline ? 'Autonomous pipeline active' : '';
     show('pipelinePill', pipeline !== null);
   }
 }
